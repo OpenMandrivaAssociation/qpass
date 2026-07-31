@@ -1,7 +1,7 @@
 Name:		qpass
 Summary:	Qt4-based password manager
-Version:	1.2.1
-Release:	2
+Version:	1.3.1
+Release:	1
 License:	GPLv2+
 Group:		Databases
 URL:		https://qpass.sourceforge.net/
