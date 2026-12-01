@@ -1,0 +1,107 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,16 +1,15 @@
+-PROJECT(QPass)
++cmake_minimum_required(VERSION 3.10)
++project(QPass)
+ 
+-cmake_minimum_required(VERSION 2.8)
++set(CMAKE_CXX_STANDARD 17)
+ 
+-FIND_PACKAGE(Qt4 4.7 COMPONENTS QtCore QtGui QtNetwork REQUIRED)
++find_package(Qt5 5.15 REQUIRED COMPONENTS Core Widgets Network LinguistTools)
++find_package(PkgConfig REQUIRED)
++pkg_check_modules(LIBGCRYPT REQUIRED IMPORTED_TARGET libgcrypt)
++pkg_check_modules(LIBGPGERROR REQUIRED IMPORTED_TARGET gpg-error)
+ 
+-SET(QPASS_VERSION "1.3.2")
+-SET(QPASS_WIN_VERSION 1,3,2,0)
+-
+-INCLUDE(${QT_USE_FILE}) 
+-
+-FIND_LIBRARY(LIBGCRYPT "gcrypt")
+-FIND_LIBRARY(LIBGPGERROR "gpg-error")
++set(QPASS_VERSION "1.3.2")
++set(QPASS_WIN_VERSION 1,3,2,0)
+ 
+ SET(INCLUDE_DIR
+ 	${CMAKE_CURRENT_BINARY_DIR}
+@@ -86,10 +85,10 @@
+ 	translations/nl_NL.ts
+ )
+ include_directories(${INCLUDE_DIR})
+-QT4_ADD_TRANSLATION(QPass_QM ${QPass_TS})
+-QT4_WRAP_UI(QPass_UI_HDRS ${QPass_UI})
+-QT4_WRAP_CPP(QPass_HEADERS_MOC ${QPass_HEADERS})
+-QT4_ADD_RESOURCES(QPass_RCC_SRCS images/qpass.qrc)
++qt5_add_translation(QPass_QM ${QPass_TS})
++qt5_wrap_ui(QPass_UI_HDRS ${QPass_UI})
++qt5_wrap_cpp(QPass_HEADERS_MOC ${QPass_HEADERS})
++qt5_add_resources(QPass_RCC_SRCS images/qpass.qrc)
+ 
+ #if you are going to change below values look and change values in PredefinedSettings.cpp if necessary
+ if(WIN32)
+@@ -102,8 +101,6 @@
+ 
+ configure_file (${CMAKE_SOURCE_DIR}/qpass-config.h.cmake ${CMAKE_BINARY_DIR}/qpass-config.h)
+ 
+-ADD_DEFINITIONS(${QT_DEFINITIONS})
+-
+ if(WIN32)
+ 	if(MINGW)
+ 		set(CMAKE_RC_COMPILER_INIT windres)
+@@ -116,7 +113,7 @@
+ 	ADD_EXECUTABLE(qpass ${QPass_SOURCES} ${QPass_HEADERS_MOC} ${QPass_UI_HDRS} ${QPass_RCC_SRCS} ${QPass_QM})
+ endif(WIN32)
+ 
+-TARGET_LINK_LIBRARIES(qpass ${QT_LIBRARIES} ${LIBGCRYPT} ${LIBGPGERROR})
++target_link_libraries(qpass Qt5::Core Qt5::Widgets Qt5::Network PkgConfig::LIBGCRYPT PkgConfig::LIBGPGERROR)
+ 
+ install(TARGETS qpass DESTINATION ${QPASS_BIN_DIR})
+ install(FILES ${QPass_QM} DESTINATION ${QPASS_DATA_DIR}/translations)
+--- a/DataAccess.cpp
++++ b/DataAccess.cpp
+@@ -51,7 +51,11 @@
+ 			if(key == NULL)
+ 				key = new char[32];
+ 			memset(key, 0, 32);
+-			strcpy(key, password.toAscii());
++			QByteArray bytes = password.toLatin1();
++			int n = bytes.size();
++			if (n > 31)
++				n = 31;
++			memcpy(key, bytes.constData(), n);
+ 			gcry_cipher_setkey(hd, key, 16);
+ 			delete key;
+ 			key = NULL;
+--- a/dialogs/DatabaseImportDialog.cpp
++++ b/dialogs/DatabaseImportDialog.cpp
+@@ -60,9 +60,9 @@
+ {
+ 	QFileDialog dialog(this);
+ 	if(qpaFormat->isChecked())
+-		dialog.setFilter( tr("QPass database files (*.qpa);;All Files (*)") );
++		dialog.setNameFilter( tr("QPass database files (*.qpa);;All Files (*)") );
+ 	else if(csvFormat->isChecked())
+-		dialog.setFilter( tr("CSV files (*.csv);;All Files (*)") );
++		dialog.setNameFilter( tr("CSV files (*.csv);;All Files (*)") );
+ 	dialog.setFileMode( QFileDialog::ExistingFile );
+ 	if(dialog.exec() == QDialog::Accepted)
+ 		pathEdit->setText( dialog.selectedFiles().at(0));
+--- a/dialogs/DatabaseExportDialog.cpp
++++ b/dialogs/DatabaseExportDialog.cpp
+@@ -55,12 +55,12 @@
+ 	
+ 	if(qpaFormat->isChecked())
+ 	{
+-		dialog.setFilter("QPass database files (*.qpa);;All Files (*)");
++		dialog.setNameFilter("QPass database files (*.qpa);;All Files (*)");
+ 		dialog.setDefaultSuffix("qpa");
+ 	}
+ 	else if(csvFormat->isChecked())
+ 	{
+-		dialog.setFilter("CSV files (*.csv);;All Files (*)");
++		dialog.setNameFilter("CSV files (*.csv);;All Files (*)");
+ 		dialog.setDefaultSuffix("csv");
+ 	}
+ 	if(dialog.exec() == QDialog::Accepted)
