@@ -10,6 +10,7 @@ Patch0:		qpass-1.3.2-qt5.patch
 BuildRequires:	cmake
 BuildRequires:	ninja
 BuildRequires:	qt5-linguist-tools
+BuildRequires:	qmake5
 BuildRequires:	pkgconfig(Qt5Core)
 BuildRequires:	pkgconfig(Qt5Widgets)
 BuildRequires:	pkgconfig(Qt5Network)
